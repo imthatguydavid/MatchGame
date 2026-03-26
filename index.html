@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Learn &amp; Play! Made with love by Mama</title>
+  <style>
+      *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+      body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; background: #FFFBF3; min-height: 100vh; display: flex; flex-direction: column; align-items: center; overflow-x: hidden; }
+
+      nav { width: 100%; background: #fff; border-bottom: 4px solid #FFE4A0; display: flex; position: sticky; top: 0; z-index: 20; box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+      .tab { flex: 1; padding: 12px 4px 10px; font-size: clamp(0.85rem,3.2vw,1.1rem); font-weight: 800; border: none; background: transparent; cursor: pointer; color: #bbb; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: color 0.2s; }
+      .tab .ti { font-size: clamp(1.3rem,4.5vw,1.7rem); }
+      .tab.active { color: #222; background: #FFFBF3; border-bottom: 4px solid #FF4757; margin-bottom: -4px; }
+
+      #scorebar { display: flex; align-items: center; gap: 6px; padding: 10px 20px 4px; font-size: clamp(1.1rem,4vw,1.5rem); font-weight: 900; color: #7C4D00; align-self: flex-end; }
+      #star-track { display: flex; gap: 3px; }
+      .star { font-size: clamp(1.1rem,3.8vw,1.5rem); opacity: 0.22; transition: opacity 0.3s, transform 0.3s; display: inline-block; }
+      .star.lit { opacity: 1; transform: scale(1.25); }
+
+      #game { width: 100%; max-width: 500px; display: flex; flex-direction: column; align-items: center; padding: 16px 12px 40px; gap: 16px; }
+
+      #prompt-card { background: #fff; border-radius: 28px; box-shadow: 0 8px 28px rgba(0,0,0,0.11); padding: 20px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+      .prompt-label { font-size: clamp(1.1rem,4vw,1.5rem); font-weight: 800; color: #999; }
+      #target-display { display: flex; align-items: center; justify-content: center; min-height: clamp(110px,28vw,155px); }
+      #prompt-name { font-size: clamp(1.5rem,5.5vw,2.2rem); font-weight: 900; letter-spacing: 1px; color: #222; }
+
+      .color-blob { width: clamp(110px,28vw,150px); height: clamp(110px,28vw,150px); border-radius: 50% 60% 55% 65%/60% 55% 65% 50%; box-shadow: 0 8px 24px rgba(0,0,0,0.2); animation: morph 4s ease-in-out infinite; }
+      @keyframes morph { 0%,100%{border-radius:50% 60% 55% 65%/60% 55% 65% 50%}33%{border-radius:65% 45% 60% 55%/55% 65% 50% 60%}66%{border-radius:45% 65% 50% 60%/65% 50% 60% 55%} }
+
+      .shape-wrap { width: clamp(110px,28vw,150px); height: clamp(110px,28vw,150px); display: flex; align-items: center; justify-content: center; animation: floatup 3s ease-in-out infinite; filter: drop-shadow(0 8px 12px rgba(0,0,0,0.2)); }
+      .shape-wrap svg { width: 100%; height: 100%; }
+      @keyframes floatup { 0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)} }
+
+      .num-big { font-size: clamp(5rem,22vw,9rem); font-weight: 900; line-height: 1; animation: pulse 2s ease-in-out infinite; }
+      @keyframes pulse { 0%,100%{transform:scale(1)}50%{transform:scale(1.08)} }
+
+      #choices { display: grid; grid-template-columns: repeat(3,1fr); gap: clamp(8px,2.5vw,14px); width: 100%; }
+      .choice-btn { aspect-ratio: 1/1; border-radius: 22px; border: 4px solid rgba(0,0,0,0.1); cursor: pointer; display: flex; align-items: center; justify-content: center; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,0.14); transition: transform 0.1s, box-shadow 0.1s; position: relative; overflow: hidden; -webkit-user-select: none; user-select: none; padding: 0; }
+      .choice-btn:active { transform: scale(0.91) translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,0.14); }
+      .choice-btn svg { width: 58%; height: 58%; display: block; }
+      .num-label { font-size: clamp(1.8rem,7vw,3rem); font-weight: 900; line-height: 1; }
+      .dots { position: absolute; bottom: 5px; right: 5px; display: flex; flex-wrap: wrap; gap: 2px; width: 38%; justify-content: flex-end; align-content: flex-end; }
+      .dot { width: clamp(5px,1.4vw,8px); height: clamp(5px,1.4vw,8px); border-radius: 50%; }
+
+      .choice-btn.correct { animation: cpop 0.5s cubic-bezier(.36,1.6,.47,.99) forwards; }
+      @keyframes cpop { 0%{transform:scale(1)}40%{transform:scale(1.28)}70%{transform:scale(0.94)}100%{transform:scale(1)} }
+      .choice-btn.wrong { animation: shake 0.4s ease; }
+      @keyframes shake { 0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-7px)}80%{transform:translateX(7px)} }
+
+      .sparkle { position: absolute; background: rgba(255,255,255,0.9); clip-path: polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%); animation: sp 0.55s ease forwards; pointer-events: none; }
+      @keyframes sp { 0%{opacity:1;transform:scale(0) rotate(0deg)}50%{opacity:1;transform:scale(1.5) rotate(40deg)}100%{opacity:0;transform:scale(0.3) rotate(80deg) translate(24px,24px)} }
+
+      #celebration { display: none; position: fixed; inset: 0; background: rgba(255,255,255,0.9); z-index: 200; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+      #celebration.show { display: flex; }
+      .cel-icon { font-size: clamp(4rem,18vw,8rem); animation: popin 0.45s cubic-bezier(.36,1.6,.47,.99); }
+      .cel-text { font-size: clamp(2rem,8vw,3.5rem); font-weight: 900; color: #222; text-align: center; padding: 0 20px; animation: popin 0.45s 0.1s both cubic-bezier(.36,1.6,.47,.99); }
+      .cel-sub  { font-size: clamp(1rem,4vw,1.4rem); font-weight: 800; color: #999; animation: popin 0.45s 0.2s both cubic-bezier(.36,1.6,.47,.99); }
+      @keyframes popin { from{transform:scale(0) rotate(-15deg);opacity:0}to{transform:scale(1) rotate(0deg);opacity:1} }
+
+      #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 199; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <button class="tab active" id="tab-colors"><span class="ti">🎨</span>Colors</button>
+  <button class="tab" id="tab-shapes"><span class="ti">🔷</span>Shapes</button>
+  <button class="tab" id="tab-numbers"><span class="ti">🔢</span>Numbers</button>
+</nav>
+
+<div id="scorebar">⭐ <div id="star-track"></div></div>
+
+<div id="game">
+  <div id="prompt-card">
+    <div class="prompt-label" id="prompt-label">Find this color!</div>
+    <div id="target-display"></div>
+    <div id="prompt-name"></div>
+  </div>
+  <div id="choices"></div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div id="celebration">
+  <div class="cel-icon" id="cel-icon">🎉</div>
+  <div class="cel-text" id="cel-text">Yes!</div>
+  <div class="cel-sub"  id="cel-sub"></div>
+</div>
+
+<script>
+  window.addEventListener('load', function() {
+
+    var COLORS = [
+      {name:'Red',    hex:'#FF4757', emoji:'🍎'},
+      {name:'Blue',   hex:'#2E86FF', emoji:'🫐'},
+      {name:'Yellow', hex:'#FFD32A', emoji:'🌟'},
+      {name:'Green',  hex:'#2ED573', emoji:'🌿'},
+      {name:'Orange', hex:'#FFA502', emoji:'🍊'},
+      {name:'Purple', hex:'#9B59B6', emoji:'🍇'},
+      {name:'Pink',   hex:'#FF6B9D', emoji:'🌸'},
+      {name:'Teal',   hex:'#1ABC9C', emoji:'🐢'}
+    ];
+
+    var SHAPES = [
+      {name:'Circle',   color:'#FF4757', emoji:'⭕', svg:'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#FF4757"/></svg>'},
+      {name:'Square',   color:'#2E86FF', emoji:'🟦', svg:'<svg viewBox="0 0 100 100"><rect x="8" y="8" width="84" height="84" rx="10" fill="#2E86FF"/></svg>'},
+      {name:'Triangle', color:'#FFD32A', emoji:'🔺', svg:'<svg viewBox="0 0 100 100"><polygon points="50,6 96,94 4,94" fill="#FFD32A"/></svg>'},
+      {name:'Star',     color:'#FFA502', emoji:'⭐', svg:'<svg viewBox="0 0 100 100"><polygon points="50,5 61,35 95,35 68,57 79,91 50,70 21,91 32,57 5,35 39,35" fill="#FFA502"/></svg>'},
+      {name:'Heart',    color:'#FF6B9D', emoji:'❤️', svg:'<svg viewBox="0 0 100 100"><path d="M50,85 C50,85 10,58 10,32 C10,18 22,8 35,8 C42,8 48,12 50,15 C52,12 58,8 65,8 C78,8 90,18 90,32 C90,58 50,85 50,85Z" fill="#FF6B9D"/></svg>'},
+      {name:'Diamond',  color:'#1ABC9C', emoji:'💎', svg:'<svg viewBox="0 0 100 100"><polygon points="50,5 95,50 50,95 5,50" fill="#1ABC9C"/></svg>'}
+    ];
+
+    var NUM_COLORS = ['#FF4757','#2E86FF','#FFD32A','#2ED573','#FFA502','#9B59B6','#FF6B9D','#1ABC9C','#FF6348','#5352ED'];
+    var NUM_EMOJIS = ['1️⃣','2️⃣','3️⃣','4️⃣','5️⃣','6️⃣','7️⃣','8️⃣','9️⃣','🔟'];
+
+    var mode = 'colors';
+    var score = 0;
+    var target = null;
+    var canClick = true;
+    var STARS = 5;
+
+    var elLabel   = document.getElementById('prompt-label');
+    var elDisplay = document.getElementById('target-display');
+    var elName    = document.getElementById('prompt-name');
+    var elChoices = document.getElementById('choices');
+    var elStars   = document.getElementById('star-track');
+    var elCel     = document.getElementById('celebration');
+    var elCelIcon = document.getElementById('cel-icon');
+    var elCelText = document.getElementById('cel-text');
+    var elCelSub  = document.getElementById('cel-sub');
+    var elCanvas  = document.getElementById('confetti-canvas');
+    var ctx       = elCanvas.getContext('2d');
+    var particles = [];
+    var rafId     = null;
+
+    document.getElementById('tab-colors').addEventListener('click',  function(){ setMode('colors');  });
+    document.getElementById('tab-shapes').addEventListener('click',  function(){ setMode('shapes');  });
+    document.getElementById('tab-numbers').addEventListener('click', function(){ setMode('numbers'); });
+
+    function setMode(m) {
+      mode = m; score = 0; buildStars();
+      ['colors','shapes','numbers'].forEach(function(id) {
+        document.getElementById('tab-' + id).classList.toggle('active', id === m);
+      });
+      newRound();
+    }
+
+    function buildStars() {
+      elStars.innerHTML = '';
+      for (var i = 0; i < STARS; i++) {
+        var s = document.createElement('span');
+        s.className = 'star';
+        s.textContent = '⭐';
+        s.id = 'star-' + i;
+        elStars.appendChild(s);
+      }
+    }
+
+    function newRound() {
+      canClick = true;
+      elCel.classList.remove('show');
+      stopConfetti();
+      if (mode === 'colors')      setupColors();
+      else if (mode === 'shapes') setupShapes();
+      else                        setupNumbers();
+    }
+
+    function shuffle(arr) {
+      var a = arr.slice(), i, j, t;
+      for (i = a.length - 1; i > 0; i--) {
+        j = Math.floor(Math.random() * (i + 1));
+        t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    function pickN(arr, n) { return shuffle(arr).slice(0, n); }
+
+    function setupColors() {
+      target = COLORS[Math.floor(Math.random() * COLORS.length)];
+      elLabel.textContent = 'Find this color!';
+      elName.textContent  = target.name.toUpperCase();
+      elName.style.color  = target.hex;
+      elDisplay.innerHTML = '';
+      var b = document.createElement('div');
+      b.className = 'color-blob';
+      b.style.background = target.hex;
+      elDisplay.appendChild(b);
+      var opts = shuffle(pickN(COLORS.filter(function(c){ return c.name !== target.name; }), 5).concat([target]));
+      elChoices.innerHTML = '';
+      opts.forEach(function(c) {
+        var btn = document.createElement('button');
+        btn.setAttribute('type','button');
+        btn.className = 'choice-btn';
+        btn.style.background  = c.hex;
+        btn.style.borderColor = 'transparent';
+        bindBtn(btn, c.name === target.name);
+        elChoices.appendChild(btn);
+      });
+    }
+
+    function setupShapes() {
+      target = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      elLabel.textContent = 'Find this shape!';
+      elName.textContent  = target.name.toUpperCase();
+      elName.style.color  = target.color;
+      elDisplay.innerHTML = '';
+      var w = document.createElement('div');
+      w.className = 'shape-wrap';
+      w.innerHTML = target.svg;
+      elDisplay.appendChild(w);
+      var opts = shuffle(pickN(SHAPES.filter(function(s){ return s.name !== target.name; }), 5).concat([target]));
+      elChoices.innerHTML = '';
+      opts.forEach(function(s) {
+        var btn = document.createElement('button');
+        btn.setAttribute('type','button');
+        btn.className = 'choice-btn';
+        btn.style.background  = s.color + '22';
+        btn.style.borderColor = s.color + '66';
+        btn.innerHTML = s.svg;
+        bindBtn(btn, s.name === target.name);
+        elChoices.appendChild(btn);
+      });
+    }
+
+    function setupNumbers() {
+      var idx = Math.floor(Math.random() * 10);
+      target = { num: idx + 1, col: NUM_COLORS[idx], emoji: NUM_EMOJIS[idx] };
+      elLabel.textContent = 'Find this number!';
+      elName.textContent  = '';
+      elDisplay.innerHTML = '';
+      var big = document.createElement('div');
+      big.className = 'num-big';
+      big.style.color = target.col;
+      big.textContent = target.num;
+      elDisplay.appendChild(big);
+      var others = [1,2,3,4,5,6,7,8,9,10].filter(function(n){ return n !== target.num; });
+      var opts = shuffle(pickN(others, 5).concat([target.num]));
+      elChoices.innerHTML = '';
+      opts.forEach(function(n) {
+        var col = NUM_COLORS[n - 1];
+        var btn = document.createElement('button');
+        btn.setAttribute('type','button');
+        btn.className = 'choice-btn';
+        btn.style.background  = col + '18';
+        btn.style.borderColor = col + '55';
+        var lbl = document.createElement('div');
+        lbl.className = 'num-label';
+        lbl.style.color = col;
+        lbl.textContent = n;
+        btn.appendChild(lbl);
+        var dots = document.createElement('div');
+        dots.className = 'dots';
+        for (var d = 0; d < Math.min(n, 9); d++) {
+          var dot = document.createElement('div');
+          dot.className = 'dot';
+          dot.style.background = col + '70';
+          dots.appendChild(dot);
+        }
+        btn.appendChild(dots);
+        bindBtn(btn, n === target.num);
+        elChoices.appendChild(btn);
+      });
+    }
+
+    function bindBtn(btn, correct) {
+      function go(e) {
+        e.preventDefault();
+        if (!canClick) return;
+        canClick = false;
+        if (correct) onCorrect(btn);
+        else         onWrong(btn);
+      }
+      btn.addEventListener('touchend', go, {passive: false});
+      btn.addEventListener('click', go);
+    }
+
+    function onCorrect(btn) {
+      score++;
+      var s = document.getElementById('star-' + (score - 1));
+      if (s) s.classList.add('lit');
+      btn.classList.add('correct');
+      addSparkles(btn);
+      var icon, text, sub, col;
+      if (mode === 'colors') {
+        icon = target.emoji; text = 'Yes! That\'s ' + target.name + '!'; sub = target.name.toUpperCase(); col = target.hex;
+      } else if (mode === 'shapes') {
+        icon = target.emoji; text = 'Yes! A ' + target.name + '!'; sub = target.name.toUpperCase(); col = target.color;
+      } else {
+        icon = target.emoji; text = 'Yes! That\'s ' + target.num + '!';
+        sub = ''; for (var i = 0; i < Math.min(target.num, 10); i++) sub += '⭐';
+        col = target.col;
+      }
+      elCelIcon.textContent = icon;
+      elCelText.textContent = text;
+      elCelSub.textContent  = sub;
+      trySpeak(mode === 'numbers' ? String(target.num) : (mode === 'colors' ? target.name : target.name));
+      setTimeout(function() { elCel.classList.add('show'); launchConfetti(col); }, 350);
+      setTimeout(newRound, 2400);
+    }
+
+    function onWrong(btn) {
+      btn.classList.add('wrong');
+      btn.addEventListener('animationend', function(){ btn.classList.remove('wrong'); }, {once: true});
+      canClick = true;
+    }
+
+    function addSparkles(btn) {
+      for (var i = 0; i < 7; i++) {
+        (function(i) {
+          var sp = document.createElement('div');
+          sp.className = 'sparkle';
+          var sz = 8 + Math.random() * 10;
+          sp.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;top:' + (Math.random()*75) + '%;left:' + (Math.random()*75) + '%;animation-delay:' + (i*0.06) + 's';
+          btn.appendChild(sp);
+          sp.addEventListener('animationend', function(){ sp.remove(); });
+        })(i);
+      }
+    }
+
+    function launchConfetti(base) {
+      elCanvas.width  = window.innerWidth;
+      elCanvas.height = window.innerHeight;
+      particles = [];
+      var pal = [base,'#FACC15','#ffffff','#FB923C','#60a5fa'];
+      for (var i = 0; i < 90; i++) {
+        particles.push({
+          x: Math.random() * elCanvas.width, y: -20 - Math.random() * 60,
+          w: 7 + Math.random() * 10, h: 4 + Math.random() * 6,
+          color: pal[Math.floor(Math.random() * pal.length)],
+          rot: Math.random() * 360,
+          vx: (Math.random() - 0.5) * 5, vy: 3 + Math.random() * 4, vr: (Math.random() - 0.5) * 7
+        });
+      }
+      if (rafId) cancelAnimationFrame(rafId);
+      (function loop() {
+        ctx.clearRect(0, 0, elCanvas.width, elCanvas.height);
+        particles.forEach(function(p) {
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot * Math.PI / 180);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+          ctx.restore();
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vy += 0.14;
+        });
+        particles = particles.filter(function(p){ return p.y < elCanvas.height + 30; });
+        if (particles.length > 0) { rafId = requestAnimationFrame(loop); }
+        else { rafId = null; ctx.clearRect(0,0,elCanvas.width,elCanvas.height); }
+      })();
+    }
+
+    function stopConfetti() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      ctx.clearRect(0, 0, elCanvas.width, elCanvas.height);
+    }
+
+    function trySpeak(text) {
+      try {
+        if (!window.speechSynthesis) return;
+        var u = new SpeechSynthesisUtterance(text);
+        u.rate = 0.82; u.pitch = 1.25;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      } catch(e) {}
+    }
+
+    buildStars();
+    newRound();
+  });
+</script>
+</body>
+</html>
